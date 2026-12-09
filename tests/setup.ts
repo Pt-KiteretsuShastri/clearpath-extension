@@ -46,6 +46,11 @@ const chromeMock = {
       addListener: vi.fn(),
     },
   },
+  commands: {
+    onCommand: {
+      addListener: vi.fn(),
+    },
+  },
   tabs: {
     query: vi.fn(),
     sendMessage: vi.fn(),

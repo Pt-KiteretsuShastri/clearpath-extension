@@ -118,6 +118,32 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 })
 
+// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (tab?.id == null) return
+
+  let message: Message
+  switch (command) {
+    case 'read-page':
+      message = { type: 'TTS_SPEAK_PAGE' }
+      break
+    case 'toggle-reading-mode':
+      message = { type: 'TOGGLE_READING_MODE' }
+      break
+    case 'stop-reading':
+      message = { type: 'TTS_ACTION', payload: { action: 'stop' } }
+      break
+    default:
+      return
+  }
+
+  chrome.tabs.sendMessage(tab.id, message, () => {
+    // Restricted pages and tabs without a content script cannot receive commands.
+    if (chrome.runtime.lastError) return
+  })
+})
+
 // ── Message routing ───────────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener(

@@ -31,6 +31,9 @@ const contextMenuClickListener = vi.mocked(chrome.contextMenus.onClicked.addList
   | ((info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void)
   | undefined
 
+const commandListener = vi.mocked(chrome.commands.onCommand.addListener).mock.calls[0]
+  ?.[0] as ((command: string, tab?: chrome.tabs.Tab) => void) | undefined
+
 describe('service-worker', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -87,6 +90,51 @@ describe('service-worker', () => {
         title: 'Toggle Vocabulary Definitions',
         contexts: ['page', 'selection'],
       })
+    })
+  })
+
+  describe('keyboard shortcuts', () => {
+    it('registers a listener', () => {
+      expect(commandListener).toBeTypeOf('function')
+    })
+
+    it.each([
+      ['read-page', { type: 'TTS_SPEAK_PAGE' }],
+      ['toggle-reading-mode', { type: 'TOGGLE_READING_MODE' }],
+      ['stop-reading', { type: 'TTS_ACTION', payload: { action: 'stop' } }],
+    ] as const)('routes %s to the command tab', (command, message) => {
+      commandListener?.(command, { id: 42 } as chrome.tabs.Tab)
+      expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(42, message, expect.any(Function))
+      expect(chrome.tabs.query).not.toHaveBeenCalled()
+    })
+
+    it('ignores unknown commands and missing tabs', () => {
+      commandListener?.('unknown', { id: 42 } as chrome.tabs.Tab)
+      commandListener?.('read-page', undefined)
+      commandListener?.('stop-reading', {} as chrome.tabs.Tab)
+      expect(chrome.tabs.sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('consumes a delivery error on a restricted page', () => {
+      const readLastError = vi.fn(() => ({ message: 'No receiving end' }))
+      vi.mocked(chrome.tabs.sendMessage).mockImplementationOnce(
+        (_tabId, _message, callback) => {
+          Object.defineProperty(chrome.runtime, 'lastError', {
+            configurable: true,
+            get: readLastError,
+          })
+          try {
+            expect(() => (callback as () => void)()).not.toThrow()
+          } finally {
+            Object.defineProperty(chrome.runtime, 'lastError', {
+              configurable: true, writable: true, value: null,
+            })
+          }
+        },
+      )
+      commandListener?.('read-page', { id: 42 } as chrome.tabs.Tab)
+      expect(chrome.tabs.sendMessage).toHaveBeenCalledOnce()
+      expect(readLastError).toHaveBeenCalledOnce()
     })
   })
 

@@ -92,6 +92,20 @@ pnpm dev          # Development build with hot reload
 
 ---
 
+## Keyboard Shortcuts
+
+In Chrome and compatible browsers, the suggested shortcuts are:
+
+| Action | Shortcut |
+|---|---|
+| Read page aloud | Alt + Shift + R |
+| Toggle Reading Mode | Alt + Shift + M |
+| Stop reading | Alt + Shift + S |
+
+You can change or assign shortcuts at `chrome://extensions/shortcuts` if a combination is already in use. On macOS, Alt is Option. Shortcuts work on pages where ClearPath can run.
+
+---
+
 ## API Setup (Optional)
 
 Read Aloud works immediately with no setup.
